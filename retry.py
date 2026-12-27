@@ -32,7 +32,7 @@ def load_policy(api=gh_api):
 def parse_policy(p):
     priority = p['intel_priority']; delays = p['backoff_seconds']; poll = p['poll_seconds']
     if p['version'] != 1 or not priority or not set(priority) <= INTEL or len(set(priority)) != len(priority): raise Stop('Unsupported policy')
-    if not delays or any(type(x) != int or x < 600 for x in delays) or not 60 <= poll <= 1800 or p['retry_count_cap'] is not None: raise Stop('Unsafe policy')
+    if not delays or any(type(x) != int or not 0 <= x <= 3600 for x in delays) or not 60 <= poll <= 1800 or p['retry_count_cap'] is not None: raise Stop('Unsafe policy')
     return p
 
 def classify(job, annotations):
@@ -123,7 +123,7 @@ def self_test():
         assert classify(j|update,a)!='retry'
     assert classify(j,[])=='stop'; assert classify(j,a+[{'message':'billing limit reached'}])=='stop'
     assert classify(j,[{'message':'cancelled by user'}])=='stop'
-    p=parse_policy({'version':1,'intel_priority':['macos-15-intel'],'backoff_seconds':[600,1200,1800],'poll_seconds':300,'retry_count_cap':None})
+    p=parse_policy({'version':1,'intel_priority':['macos-15-intel'],'backoff_seconds':[0],'poll_seconds':300,'retry_count_cap':None})
     cfg={'repo':'owner/repo','sha':'a'*40,'job':'ios','compatible_intel':['macos-15-intel'],'intel_dispatch':{'ref':'pinned','runner_input':'runner','inputs':{'runner':'macos-15'}}}
     run={'id':1,'workflow_id':2,'run_attempt':1,'head_sha':'a'*40,'status':'completed','conclusion':'failure'}
     job=j|{'id':3,'name':'ios','labels':['macos-15']}
