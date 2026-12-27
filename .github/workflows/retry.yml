@@ -1,0 +1,65 @@
+name: Shared runner retry
+on:
+  workflow_call:
+    inputs:
+      run_id:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      job_name:
+        required: true
+        type: string
+      intel_compatible:
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      # Follow the original run URL for authoritative final status.
+      watched_run:
+        value: ${{ jobs.watch.outputs.watched_run }}
+permissions:
+  actions: write
+  checks: read
+  contents: read
+jobs:
+  watch:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    concurrency:
+      group: runner-retry-${{ inputs.run_id }}
+      cancel-in-progress: false
+    outputs:
+      watched_run: ${{ steps.watch.outputs.watched_run }}
+    steps:
+      - name: Fetch pinned public generic controller
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --output retry.py https://raw.githubusercontent.com/ajellia81-cmd/runner-retry-policy/6e73e480f7aa7b1bb93116c117f575c29185ffed/retry.py
+          python3 retry.py --self-test
+      - name: Confirm target and watch the existing run
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+          TARGET_RUN: ${{ inputs.run_id }}
+          TARGET_SHA: ${{ inputs.source_sha }}
+          TARGET_JOB: ${{ inputs.job_name }}
+          INTEL_COMPATIBLE: ${{ inputs.intel_compatible }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          assert re.fullmatch(r'[0-9]+', os.environ['TARGET_RUN'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['TARGET_SHA'])
+          assert os.environ['TARGET_JOB'] and len(os.environ['TARGET_JOB']) <= 128
+          with open('config.json', 'w') as f:
+              json.dump({'repo': os.environ['TARGET_REPO'], 'sha': os.environ['TARGET_SHA'],
+                         'job': os.environ['TARGET_JOB'],
+                         'free_standard_only': True, 'exclusive_controller': True,
+                         'compatible_intel': ['macos-15-intel','macos-26-intel'] if os.environ['INTEL_COMPATIBLE'].lower() == 'true' else []}, f)
+          PY
+          echo "watched_run=$TARGET_RUN" >> "$GITHUB_OUTPUT"
+          python3 -u retry.py --config config.json --run-id "$TARGET_RUN" --apply --watch
