@@ -37,7 +37,7 @@ jobs:
       - name: Fetch pinned public generic controller
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --output retry.py https://raw.githubusercontent.com/ajellia81-cmd/runner-retry-policy/6e73e480f7aa7b1bb93116c117f575c29185ffed/retry.py
+          curl --fail --silent --show-error --location --output retry.py https://raw.githubusercontent.com/ajellia81-cmd/runner-retry-policy/23cc454ef9ff13ce3f0d49a9438de5c67a567db6/retry.py
           python3 retry.py --self-test
       - name: Confirm target and watch the existing run
         id: watch
