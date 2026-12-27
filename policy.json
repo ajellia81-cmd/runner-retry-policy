@@ -1,7 +1,12 @@
 {
   "version": 1,
-  "intel_priority": ["macos-15-intel", "macos-26-intel"],
-  "backoff_seconds": [600, 1200, 1800],
+  "intel_priority": [
+    "macos-15-intel",
+    "macos-26-intel"
+  ],
+  "backoff_seconds": [
+    0
+  ],
   "poll_seconds": 300,
   "retry_count_cap": null
 }
